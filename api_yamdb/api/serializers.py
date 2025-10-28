@@ -1,5 +1,47 @@
 from rest_framework import serializers
-from reviews.models import Comment, Review
+
+from reviews.models import Category, Comment, Genre, Review, Title
+from reviews.validators import validate_year
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ('name', 'slug')
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Genre
+        fields = ('name', 'slug')
+
+
+class TitleGetSerializer(serializers.ModelSerializer):
+    category = CategorySerializer(read_only=True)
+    genre = GenreSerializer(many=True, read_only=True)
+    rating = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Title
+        fields = (
+            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
+        )
+
+
+class TitlePostSerializer(serializers.ModelSerializer):
+    year = serializers.IntegerField(validators=[validate_year])
+    category = serializers.SlugRelatedField(
+        queryset=Category.objects.all(),
+        slug_field='slug'
+    )
+    genre = serializers.SlugRelatedField(
+        queryset=Genre.objects.all(),
+        slug_field='slug',
+        many=True
+    )
+
+    class Meta:
+        model = Title
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -22,9 +64,6 @@ class ReviewSerializer(serializers.ModelSerializer):
             )
         return data
 
-    def create(self, validated_data):
-        return Review.objects.create(**validated_data)
-
 
 class CommentSerializer(serializers.ModelSerializer):
     author = serializers.SlugRelatedField(
@@ -35,6 +74,3 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Comment
         fields = ('id', 'text', 'author', 'pub_date', 'review')
-
-    def create(self, validated_data):
-        return Comment.objects.create(**validated_data)
