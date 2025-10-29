@@ -42,9 +42,8 @@ class GenreViewSet(CreateListDestroyViewSet):
 class TitleViewSet(viewsets.ModelViewSet):
     queryset = Title.objects.all()
     permission_classes = (AdminOrReadOnly,)
-    filter_backends = (DjangoFilterBackend, filters.SearchFilter)
+    filter_backends = (DjangoFilterBackend,)
     filterset_class = TitleFilter
-    search_fields = ('name',)
 
     def get_serializer_class(self):
         if self.action in ('list', 'retrieve'):
