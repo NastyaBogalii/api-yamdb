@@ -96,30 +96,25 @@ class Review(models.Model):
         Title,
         on_delete=models.CASCADE,
         verbose_name='Произведение',
-        help_text='Укажите произведение'
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
         verbose_name='Автор',
-        help_text='Укажите автора'
     )
     text = models.TextField(
         verbose_name='Текст',
-        help_text='Напишите отзыв'
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='Дата',
-        help_text='Укажите дату'
+        verbose_name='Дата'
     )
     score = models.PositiveSmallIntegerField(
         validators=(
             MaxValueValidator(10),
             MinValueValidator(1)
         ),
-        verbose_name='Оценка',
-        help_text='Укажите оценку'
+        verbose_name='Оценка'
     )
 
     class Meta:
@@ -142,17 +137,14 @@ class Comment(models.Model):
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name='Автор',
-        help_text='Укажите автора'
+        verbose_name='Автор'
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='Дата',
-        help_text='Укажите дату'
+        verbose_name='Дата'
     )
     text = models.TextField(
-        verbose_name='Текст',
-        help_text='Напишите комментарий'
+        verbose_name='Текст'
     )
     review = models.ForeignKey(
         Review,
