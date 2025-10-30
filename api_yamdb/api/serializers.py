@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from reviews.models import Category, Comment, Genre, Review, Title
-from reviews.validators import validate_year
+from reviews.validators import validate_score, validate_year
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -42,6 +42,7 @@ class TitlePostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Title
+        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -49,10 +50,11 @@ class ReviewSerializer(serializers.ModelSerializer):
         read_only=True, default=serializers.CurrentUserDefault(),
         slug_field='username'
     )
+    score = serializers.IntegerField(validators=[validate_score])
 
     class Meta:
         model = Review
-        fields = ('id', 'author', 'text', 'score', 'pub_date')
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
 
     def validate(self, data):
         title_id = self.context['title_id']
@@ -73,4 +75,4 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ('id', 'text', 'author', 'pub_date', 'review')
+        fields = ('id', 'text', 'author', 'pub_date')

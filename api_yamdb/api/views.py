@@ -1,15 +1,14 @@
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, mixins, status, viewsets
-from rest_framework.response import Response
+from rest_framework import filters, mixins, viewsets
 
 from api.filters import TitleFilter
 from api.permissions import AdminOrReadOnly, CommentReviewsPermissions
 from api.serializers import (CategorySerializer, CommentSerializer,
                              GenreSerializer, ReviewSerializer,
                              TitleGetSerializer, TitlePostSerializer)
-from reviews.models import Category, Comment, Genre, Review, Title
+from reviews.models import Category, Genre, Review, Title
 
 
 class CreateListDestroyViewSet(
@@ -51,11 +50,10 @@ class TitleViewSet(viewsets.ModelViewSet):
         return TitlePostSerializer
 
     def get_queryset(self):
-        queryset = Title.objects.all()
+        queryset = Title.objects.select_related('category'
+                                                ).prefetch_related('genre')
         if self.action in ('list', 'retrieve'):
-            queryset = queryset.annotate(
-                rating=Avg('reviews__score')
-            ).select_related('category').prefetch_related('genre')
+            queryset = queryset.annotate(rating=Avg('reviews__score'))
         return queryset
 
 
@@ -63,54 +61,32 @@ class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
     permission_classes = (CommentReviewsPermissions,)
 
+    def get_title(self):
+        return get_object_or_404(Title, id=self.kwargs['title_id'])
+
     def get_queryset(self):
-        title = get_object_or_404(Title, pk=self.kwargs['title_id'])
-        return title.reviews.all().order_by('id')
+        return self.get_title().reviews.all()
 
-    def create(self, request, *args, **kwargs):
-        title = get_object_or_404(Title, id=self.kwargs['title_id'])
-        serializer = ReviewSerializer(data=request.data)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save(author=self.request.user, title_id=title.id)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-    def partial_update(self, request, *args, **kwargs):
-        review = get_object_or_404(Review, id=self.kwargs['pk'],
-                                   title__id=self.kwargs['title_id'])
-        if self.request.user != review.author:
-            return Response(status=status.HTTP_403_FORBIDDEN)
-        serializer = ReviewSerializer(review, data=request.data, partial=True)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data)
+    def perform_create(self, serializer):
+        serializer.save(
+            author=self.request.user,
+            title=self.get_title())
 
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
     permission_classes = (CommentReviewsPermissions,)
 
+    def get_review(self):
+        return get_object_or_404(
+            Review,
+            id=self.kwargs['review_id'],
+            title_id=self.kwargs['title_id'])
+
     def get_queryset(self):
-        review = get_object_or_404(
-            Review.objects.filter(title_id=self.kwargs['title_id']),
-            pk=self.kwargs['review_id']
-        )
-        return review.comments.all()
+        return self.get_review().comments.all()
 
-    def create(self, request, *args, **kwargs):
-        review = get_object_or_404(Review, id=self.kwargs['review_id'],
-                                   title__id=self.kwargs['title_id'])
-        serializer = CommentSerializer(data=request.data)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save(author=self.request.user, review_id=review.id)
-            return Response(serializer.data)
-
-    def partial_update(self, request, *args, **kwargs):
-        comment = get_object_or_404(Comment, id=self.kwargs['pk'],
-                                    review__id=self.kwargs['review_id'])
-        if self.request.user != comment.author:
-            return Response(status=status.HTTP_403_FORBIDDEN)
-        serializer = CommentSerializer(comment, data=request.data,
-                                       partial=True)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data)
+    def perform_create(self, serializer):
+        serializer.save(
+            author=self.request.user,
+            review=self.get_review())

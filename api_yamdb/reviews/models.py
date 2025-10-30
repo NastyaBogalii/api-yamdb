@@ -110,10 +110,9 @@ class Review(models.Model):
         verbose_name='Дата'
     )
     score = models.PositiveSmallIntegerField(
-        validators=(
-            MaxValueValidator(10),
-            MinValueValidator(1)
-        ),
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(10)],
         verbose_name='Оценка'
     )
 
