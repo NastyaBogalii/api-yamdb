@@ -52,7 +52,8 @@
 3. Установить виртуальное окружение для проекта:
 
    ```python
-   python -m venv venv
+   python -m venv venv - создфние виртуального окружения (Windows)
+   python3 -m venv venv - создание виртуального окружения (linux, macOS)
    ```
 
 4. Активировать виртуальное окружение для проекта:
@@ -68,7 +69,8 @@
 5. Установить зависимости:
 
    ```python
-   python3 -m pip install --upgrade pip
+   python -m pip install --upgrade pip - Обновление менеджера пакетов PIP (Windows)
+   python3 -m pip install --upgrade pip - Обновление менеджера пакетов PIP (linux, macOS)
    pip install -r requirements.txt
    ```
 
@@ -76,57 +78,115 @@
 
    ```python
    cd api_yamdb
-   python3 manage.py makemigrations
-   python3 manage.py migrate
+   python manage.py migrate (Windows)
+   python3 manage.py migrate (linux, macOS)
+   ```
+
+7. Импортировать базу данных:
+
+   ```python
+   python manage.py import_csv_data (Windows)
+   python3 manage.py import_csv_data (linux, macOS)
+   ```
+
+8. Запустить сервер:
+   
+   ```python
+   python manage.py runserver
    ```
 
 
-## Как зарегистрироваться?
+## Как зарегистрироваться
 
 ### Самостоятельная регистрация
-1. Отправьте POST-запрос с параметрами email и username на эндпоинт /api/v1/auth/signup/ в теле запроса, например:
-```json
-{
-    "email": "qwerty1234@yandex.ru",
-    "username": "qwerty"
-}
-```
-2. После этого на почту должен прийти код подтверждения(confirmation_code), скопировать его и отправить POST-запрос с параметрами username и confirmation_code в теле запроса на эндпоинт /api/v1/auth/token/, например:
-```json
-{
-    "username": "qwerty",
-    "confirmation_code": "71fdf3ab"
-}
-```
-3. Получаем токен JWT, в заголовках последующих запросов следуют добавлять `Authorization: Bearer TOKEN_POLZOVATELYA` .
 
+1. Отправьте POST-запрос с параметрами email и username на эндпоинт /api/v1/auth/signup/
+2. На указанный email придет код подтверждения (confirmation_code)
+3. Отправьте POST-запрос с параметрами username и confirmation_code на эндпоинт /api/v1/auth/token/
+4. В ответе вы получите JWT-токен, который нужно использовать в заголовках последующих запросов: Authorization: Bearer YOUR_TOKEN.
 
 ### Создание пользователя администратором
-1. Через админ-зону сайта. 
-2. Через POST-запрос на специальный эндпоинт api/v1/users/.
-При создании пользователя админом не предполагается автоматическая отправка письма пользователю с кодом подтверждения. После этого пользователь должен самостоятельно отправить свой email и username на эндпоинт /api/v1/auth/signup/ , в ответ ему должно прийти письмо с кодом подтверждения
-  - Тело запроса:
-```json
-{
-    "email": "qwerty1234@yandex.ru",
-    "username": "qwerty"
-}
-```
-  - Тело ответа:
-```json
-{
-    "username": "qwerty",
-    "confirmation_code": "71fdf3ab"
-}
-```
 
-Далее пользователь отправляет POST-запрос с параметрами username и confirmation_code на эндпоинт /api/v1/auth/token/, в ответе на запрос ему приходит token (JWT-токен), как и при самостоятельной регистрации
-  - Тело запроса:
-```json
-{
-   "username": "qwerty",
-   "confirmation_code": "71fdf3ab"
-}
-```
+Администратор может создать пользователя через админ-зону сайта или через POST-запрос на эндпоинт /api/v1/users/.
+
+После создания пользователя администратором, пользователь должен самостоятельно завершить регистрацию:
+
+1. Отправить POST-запрос со своими email и username на эндпоинт /api/v1/auth/signup/
+2. На email придет код подтверждения
+3. Отправить POST-запрос с username и confirmation_code на эндпоинт /api/v1/auth/token/
+4. Получить JWT-токен для дальнейшей работы с API
 
 ## Примеры запросов
+
+Добавление отзыва к произведению
+POST /api/v1/titles/1/reviews/
+
+```json
+{
+    "text": "Отличное произведение! Рекомендую к просмотру.",
+    "score": 9
+}
+```
+
+Ответ:
+
+```json
+{
+    "id": 3,
+    "text": "Отличное произведение! Рекомендую к просмотру.",
+    "author": "current_user",
+    "score": 9,
+    "pub_date": "2023-10-03T16:45:30Z"
+}
+```
+
+Получение списка категорий
+GET /api/v1/categories/
+
+Ответ:
+
+```json
+{
+    "count": 3,
+    "next": null,
+    "previous": null,
+    "results": [
+        {
+            "name": "Фильмы",
+            "slug": "movies"
+        },
+        {
+            "name": "Книги", 
+            "slug": "books"
+        },
+        {
+            "name": "Музыка",
+            "slug": "music"
+        }
+    ]
+}
+```
+
+Добавление комментария к отзыву
+POST /api/v1/titles/1/reviews/1/comments/
+
+```json
+{
+    "text": "Согласен с автором, актерская игра великолепна"
+}
+```
+Ответ:
+
+```json
+{
+    "id": 5,
+    "text": "Согласен с автором, актерская игра великолепна",
+    "author": "commenter321",
+    "pub_date": "2023-10-03T16:45:30Z"
+}
+```
+
+
+Авторы
+
+Николай Болотов, Анастасия Богалий, Алена Журавлева
