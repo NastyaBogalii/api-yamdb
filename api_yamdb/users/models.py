@@ -27,7 +27,7 @@ class AdvancedUser(AbstractUser):
 
     @property
     def is_admin(self):
-        return self.role == AdvancedUser.ADMIN
+        return self.role == AdvancedUser.ADMIN or self.is_superuser
 
     @property
     def is_moderator(self):
