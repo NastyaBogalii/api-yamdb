@@ -1,11 +1,6 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 
-class AdvancedUsersPermission(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.is_admin
-
-
 class CommentReviewsPermissions(BasePermission):
     def has_permission(self, request, view):
         return (
@@ -23,3 +18,9 @@ class AdminOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         return (request.method in SAFE_METHODS
                 or request.user.is_authenticated and request.user.is_admin)
+
+
+class IsAdminOrSuperuserPermission(BasePermission):
+    def has_permission(self, request, view):
+        return (request.user.is_authenticated
+                and request.user.is_admin or request.user.is_superuser)

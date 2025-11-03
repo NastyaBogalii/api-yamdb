@@ -43,6 +43,8 @@ class TitleViewSet(viewsets.ModelViewSet):
     permission_classes = (AdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = TitleFilter
+    http_method_names = (
+        'get', 'post', 'patch', 'delete', 'head', 'options')
 
     def get_serializer_class(self):
         if self.action in ('list', 'retrieve'):
@@ -60,6 +62,8 @@ class TitleViewSet(viewsets.ModelViewSet):
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
     permission_classes = (CommentReviewsPermissions,)
+    http_method_names = (
+        'get', 'post', 'patch', 'delete', 'head', 'options')
 
     def get_title(self):
         return get_object_or_404(Title, id=self.kwargs['title_id'])
@@ -76,6 +80,8 @@ class ReviewViewSet(viewsets.ModelViewSet):
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
     permission_classes = (CommentReviewsPermissions,)
+    http_method_names = (
+        'get', 'post', 'patch', 'delete', 'head', 'options')
 
     def get_review(self):
         return get_object_or_404(

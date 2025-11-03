@@ -14,7 +14,7 @@ def validate_year(year):
     return year
 
 
-def validate_score(self, value):
+def validate_score(value):
     if not 1 <= value <= 10:
         raise serializers.ValidationError(
             'Оценка должна быть в диапазоне от 1 до 10')

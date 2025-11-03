@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from django.core.exceptions import ValidationError
 
 from reviews.models import Category, Comment, Genre, Review, Title
 from reviews.validators import validate_score, validate_year
@@ -60,12 +61,15 @@ class ReviewSerializer(serializers.ModelSerializer):
         fields = ('id', 'text', 'author', 'score', 'pub_date')
 
     def validate(self, data):
-        title_id = self.context['title_id']
-        if self.context['request'].method == 'POST' and Review.objects.filter(
-                author=self.context['request'].user,
-                title=title_id).exists():
-            raise serializers.ValidationError(
-                'Нельзя оставлять отзыв на одно произведение дважды'
+        request = self.context['request']
+        author = request.user
+        title_id = self.context['view'].kwargs['title_id']
+        if (
+            request.method == 'POST'
+            and Review.objects.filter(title=title_id, author=author).exists()
+        ):
+            raise ValidationError(
+                'Вы уже публиковали отзыв на данное произведение.'
             )
         return data
 
