@@ -1,7 +1,10 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from reviews.models import Category, Comment, Genre, Review, Title
 from reviews.validators import validate_score, validate_year
+
+User = get_user_model()
 
 
 class CategorySerializer(serializers.ModelSerializer):

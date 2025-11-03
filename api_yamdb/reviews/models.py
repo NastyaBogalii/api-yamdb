@@ -4,8 +4,6 @@ from django.db import models
 
 from reviews.validators import validate_year
 
-# from api_yamdb.users import User
-
 User = get_user_model()
 
 

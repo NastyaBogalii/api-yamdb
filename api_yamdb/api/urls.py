@@ -1,8 +1,8 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from api.views import (CategoryViewSet, CommentViewSet, GenreViewSet,
-                       ReviewViewSet, TitleViewSet)
+from api.views import (CategoryViewSet, CommentViewSet,
+                       GenreViewSet, ReviewViewSet, TitleViewSet)
 
 app_name = 'api'
 
@@ -18,6 +18,8 @@ v1_router.register(
     CommentViewSet, basename='comments'
 )
 
+
 urlpatterns = [
-    path('v1/', include(v1_router.urls)),
+    path('v1/', include(v1_router.urls))
+
 ]
