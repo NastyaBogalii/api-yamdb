@@ -7,46 +7,37 @@ from reviews.validators import validate_year
 User = get_user_model()
 
 
-class Category(models.Model):
+class CategoryGenreBase(models.Model):
     name = models.CharField(
         max_length=256,
-        verbose_name='Название категории'
+        verbose_name='Название'
     )
     slug = models.SlugField(
         unique=True,
         max_length=50,
-        verbose_name='Слаг категории',
-        db_index=True,
+        verbose_name='Слаг'
     )
 
     class Meta:
+        abstract = True
         ordering = ('name',)
+
+    def __str__(self):
+        return self.name
+
+
+class Category(CategoryGenreBase):
+
+    class Meta:
         verbose_name = 'Категория'
         verbose_name_plural = 'Категории'
 
-    def __str__(self):
-        return self.name
 
-
-class Genre(models.Model):
-    name = models.CharField(
-        max_length=256,
-        verbose_name='Название жанра'
-    )
-    slug = models.SlugField(
-        unique=True,
-        max_length=50,
-        verbose_name='Слаг жанра',
-        db_index=True,
-    )
+class Genre(CategoryGenreBase):
 
     class Meta:
-        ordering = ('name',)
         verbose_name = 'Жанр'
         verbose_name_plural = 'Жанры'
-
-    def __str__(self):
-        return self.name
 
 
 class Title(models.Model):
@@ -58,10 +49,7 @@ class Title(models.Model):
     year = models.IntegerField(
         verbose_name='Год выпуска',
         db_index=True,
-        validators=[
-            MinValueValidator(1),
-            validate_year
-        ]
+        validators=[validate_year]
     )
     description = models.TextField(
         blank=True,
@@ -71,12 +59,10 @@ class Title(models.Model):
         Category,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='titles',
         verbose_name='Категория'
     )
     genre = models.ManyToManyField(
         Genre,
-        related_name='titles_genre',
         verbose_name='Жанр'
     )
 
@@ -84,6 +70,7 @@ class Title(models.Model):
         ordering = ('name',)
         verbose_name = 'Произведение'
         verbose_name_plural = 'Произведения'
+        default_related_name = 'titles'
 
     def __str__(self):
         return self.name

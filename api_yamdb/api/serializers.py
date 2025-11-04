@@ -30,10 +30,10 @@ class TitleGetSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
         )
+        read_only_fields = fields
 
 
 class TitlePostSerializer(serializers.ModelSerializer):
-    year = serializers.IntegerField(validators=[validate_year])
     category = serializers.SlugRelatedField(
         queryset=Category.objects.all(),
         slug_field='slug'
@@ -46,7 +46,14 @@ class TitlePostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Title
-        fields = ('id', 'name', 'year', 'description', 'genre', 'category')
+        fields = ('name', 'year', 'description', 'genre', 'category')
+
+    def validate_year(self, value):
+        validate_year(value)
+        return value
+
+    def to_representation(self, instance):
+        return TitleGetSerializer(instance, context=self.context).data
 
 
 class ReviewSerializer(serializers.ModelSerializer):

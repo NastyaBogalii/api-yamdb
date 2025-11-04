@@ -1,10 +1,13 @@
 import csv
 import os
+from datetime import datetime
 
 from django.core.management.base import BaseCommand
+from django.contrib.auth import get_user_model
 
 from reviews.models import Category, Comment, Genre, Review, Title
-from users.models import User
+
+User = get_user_model()
 
 
 class Command(BaseCommand):
@@ -21,83 +24,65 @@ class Command(BaseCommand):
             self.import_reviews()
             self.import_comments()
             self.stdout.write(self.style.SUCCESS('Data imported successfully'))
-        except FileNotFoundError as e:
-            self.stdout.write(self.style.ERROR(f'File not found: {e}'))
-
-    def _check_file_exists(self, filepath):
-        if not os.path.exists(filepath):
-            raise FileNotFoundError(filepath)
+        except Exception as e:
+            self.stdout.write(self.style.ERROR(f'Error: {e}'))
 
     def import_users(self):
         filepath = 'static/data/users.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                User.objects.get_or_create(
+                user = User(
                     id=row['id'],
-                    defaults={
-                        'username': row['username'],
-                        'email': row['email'],
-                        'role': row.get('role', 'user'),
-                        'bio': row.get('bio', ''),
-                        'first_name': row.get('first_name', ''),
-                        'last_name': row.get('last_name', ''),
-                    }
+                    username=row['username'],
+                    email=row['email'],
+                    role=row.get('role', 'user'),
+                    bio=row.get('bio', ''),
+                    first_name=row.get('first_name', ''),
+                    last_name=row.get('last_name', ''),
                 )
+                user.save()
         self.stdout.write('Users imported')
 
     def import_categories(self):
         filepath = 'static/data/category.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                Category.objects.get_or_create(
+                category = Category(
                     id=row['id'],
-                    defaults={
-                        'name': row['name'],
-                        'slug': row['slug']
-                    }
+                    name=row['name'],
+                    slug=row['slug']
                 )
+                category.save()
         self.stdout.write('Categories imported')
 
     def import_genres(self):
         filepath = 'static/data/genre.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                Genre.objects.get_or_create(
+                genre = Genre(
                     id=row['id'],
-                    defaults={
-                        'name': row['name'],
-                        'slug': row['slug']
-                    }
+                    name=row['name'],
+                    slug=row['slug']
                 )
+                genre.save()
         self.stdout.write('Genres imported')
 
     def import_titles(self):
         filepath = 'static/data/titles.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                try:
-                    category = Category.objects.get(id=row['category'])
-                except Category.DoesNotExist:
-                    self.stdout.write(self.style.ERROR(
-                        f'Category {row["category"]} not found'))
-                    continue
-                Title.objects.get_or_create(
+                title = Title(
                     id=row['id'],
-                    defaults={
-                        'name': row['name'],
-                        'year': row['year'],
-                        'description': row.get('description', ''),
-                        'category': category
-                    }
+                    name=row['name'],
+                    year=row['year'],
+                    description=row.get('description', ''),
+                    category=Category.objects.get(id=row['category'])
                 )
+                title.save()
         self.stdout.write('Titles imported')
 
     def import_title_genre(self):
@@ -105,6 +90,7 @@ class Command(BaseCommand):
         if not os.path.exists(filepath):
             self.stdout.write('Title-genre relations file not found, skipping')
             return
+            
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
@@ -119,47 +105,39 @@ class Command(BaseCommand):
 
     def import_reviews(self):
         filepath = 'static/data/review.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
+                pub_date_str = row['pub_date']
                 try:
-                    title = Title.objects.get(id=row['title_id'])
-                    author = User.objects.get(id=row['author'])
-                except (Title.DoesNotExist, User.DoesNotExist) as e:
-                    self.stdout.write(self.style.ERROR(f'Error: {e}'))
-                    continue
-                Review.objects.get_or_create(
+                    pub_date = datetime.strptime(
+                        pub_date_str, '%Y-%m-%dT%H:%M:%S.%fZ'
+                    )
+                except ValueError:
+                    pub_date = datetime.now()
+                
+                review = Review(
                     id=row['id'],
-                    defaults={
-                        'title': title,
-                        'author': author,
-                        'text': row['text'],
-                        'score': row['score'],
-                        'pub_date': row['pub_date']
-                    }
+                    title=Title.objects.get(id=row['title_id']),
+                    text=row['text'],
+                    author=User.objects.get(id=row['author']),
+                    score=row['score'],
+                    pub_date=pub_date
                 )
+                review.save()
         self.stdout.write('Reviews imported')
 
     def import_comments(self):
         filepath = 'static/data/comments.csv'
-        self._check_file_exists(filepath)
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
-                try:
-                    review = Review.objects.get(id=row['review_id'])
-                    author = User.objects.get(id=row['author'])
-                except (Review.DoesNotExist, User.DoesNotExist) as e:
-                    self.stdout.write(self.style.ERROR(f'Error: {e}'))
-                    continue
-                Comment.objects.get_or_create(
+                comment = Comment(
                     id=row['id'],
-                    defaults={
-                        'review': review,
-                        'author': author,
-                        'text': row['text'],
-                        'pub_date': row['pub_date']
-                    }
+                    review=Review.objects.get(id=row['review_id']),
+                    text=row['text'],
+                    author=User.objects.get(id=row['author']),
+                    pub_date=row['pub_date']
                 )
+                comment.save()
         self.stdout.write('Comments imported')
