@@ -1,6 +1,6 @@
 import os
-from pathlib import Path
 from datetime import timedelta
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -9,7 +9,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = str(os.getenv('SECRET_KEY'))
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-dev-key-for-local-only')
 
 DEBUG = False
 
@@ -25,7 +25,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'djoser',
-    'users.apps.UsersConfig',
     'reviews.apps.ReviewsConfig',
     'api.apps.ApiConfig',
 ]
@@ -107,7 +106,23 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-AUTH_USER_MODEL = 'users.User'
+USERNAME_MAX_LENGTH = 150
+
+EMAIL_MAX_LENGTH = 254
+
+CONFIRMATION_CODE_MAX_LENGTH = 255
+
+MIN_VALUE = 1
+
+MAX_VALUE = 10
+
+REPEAT_REVIEW = 'На произведение {title} автора - {author} уже оставлен отзыв.'
+
+UNRESOLVED_USERNAME = 'me'
+
+USERNAME_REGEX = r'^[\w.@+-]+\Z'
+
+AUTH_USER_MODEL = 'reviews.User'
 
 LANGUAGE_CODE = 'ru-Ru'
 

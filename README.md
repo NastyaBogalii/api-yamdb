@@ -34,10 +34,6 @@
 ## Установка
 
 1. Клонировать репозиторий:
-    - Через HTTPS:
-       ```python
-       git clone https://github.com/NastyaBogalii/api-yamdb.git
-       ```
     - Через SSH ключ:
         ```python
         git clone git@github.com:NastyaBogalii/api-yamdb.git
@@ -49,11 +45,17 @@
    cd api-yamdb/
    ```
 
+- В дальнейшем вариации Python:
+   ```python
+   python (Windows)
+   python3 (linux, macOS)
+   ```
+ 
+
 3. Установить виртуальное окружение для проекта:
 
    ```python
-   python -m venv venv - создфние виртуального окружения (Windows)
-   python3 -m venv venv - создание виртуального окружения (linux, macOS)
+   python -m venv venv - создфние виртуального окружения
    ```
 
 4. Активировать виртуальное окружение для проекта:
@@ -69,8 +71,7 @@
 5. Установить зависимости:
 
    ```python
-   python -m pip install --upgrade pip - Обновление менеджера пакетов PIP (Windows)
-   python3 -m pip install --upgrade pip - Обновление менеджера пакетов PIP (linux, macOS)
+   python -m pip install --upgrade pip - Обновление менеджера пакетов PIP
    pip install -r requirements.txt
    ```
 
@@ -78,15 +79,13 @@
 
    ```python
    cd api_yamdb
-   python manage.py migrate (Windows)
-   python3 manage.py migrate (linux, macOS)
+   python manage.py migrate
    ```
 
 7. Импортировать базу данных:
 
    ```python
-   python manage.py import_csv_data (Windows)
-   python3 manage.py import_csv_data (linux, macOS)
+   python manage.py import_csv_data
    ```
 
 8. Запустить сервер:
@@ -116,77 +115,8 @@
 3. Отправить POST-запрос с username и confirmation_code на эндпоинт /api/v1/auth/token/
 4. Получить JWT-токен для дальнейшей работы с API
 
-## Примеры запросов
-
-Добавление отзыва к произведению
-POST /api/v1/titles/1/reviews/
-
-```json
-{
-    "text": "Отличное произведение! Рекомендую к просмотру.",
-    "score": 9
-}
-```
-
-Ответ:
-
-```json
-{
-    "id": 3,
-    "text": "Отличное произведение! Рекомендую к просмотру.",
-    "author": "current_user",
-    "score": 9,
-    "pub_date": "2023-10-03T16:45:30Z"
-}
-```
-
-Получение списка категорий
-GET /api/v1/categories/
-
-Ответ:
-
-```json
-{
-    "count": 3,
-    "next": null,
-    "previous": null,
-    "results": [
-        {
-            "name": "Фильмы",
-            "slug": "movies"
-        },
-        {
-            "name": "Книги", 
-            "slug": "books"
-        },
-        {
-            "name": "Музыка",
-            "slug": "music"
-        }
-    ]
-}
-```
-
-Добавление комментария к отзыву
-POST /api/v1/titles/1/reviews/1/comments/
-
-```json
-{
-    "text": "Согласен с автором, актерская игра великолепна"
-}
-```
-Ответ:
-
-```json
-{
-    "id": 5,
-    "text": "Согласен с автором, актерская игра великолепна",
-    "author": "commenter321",
-    "pub_date": "2023-10-03T16:45:30Z"
-}
-```
-
-
 Авторы
 
-Анастасия Богалий, Алена Журавлева, Николай Болотов
+Анастасия Богалий (GitHub: https://github.com/NastyaBogalii)
+Алена Журавлева (GitHub: https://github.com/Alena-Zhuravleva)
+Николай Болотов (GitHub: https://github.com/MrCharley216)

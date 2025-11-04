@@ -1,7 +1,12 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
-class CommentReviewsPermissions(BasePermission):
+class BaseRolePermission(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.is_admin
+
+
+class Permissions(BasePermission):
     def has_permission(self, request, view):
         return (
             request.method in SAFE_METHODS or request.user.is_authenticated
@@ -14,13 +19,12 @@ class CommentReviewsPermissions(BasePermission):
                 or obj.author == request.user)
 
 
-class AdminOrReadOnly(BasePermission):
+class AdminOrReadOnly(BaseRolePermission):
     def has_permission(self, request, view):
         return (request.method in SAFE_METHODS
-                or request.user.is_authenticated and request.user.is_admin)
+                or super().has_permission(request, view))
 
 
-class IsAdminOrSuperuserPermission(BasePermission):
+class IsAdminPermission(BaseRolePermission):
     def has_permission(self, request, view):
-        return (request.user.is_authenticated
-                and request.user.is_admin or request.user.is_superuser)
+        return super().has_permission(request, view)
