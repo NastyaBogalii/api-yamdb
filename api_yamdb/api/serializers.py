@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from reviews.models import Category, Comment, Genre, Review, Title
+from reviews.models import Category, Genre, Title
 from reviews.validators import validate_year
 
 
@@ -50,35 +50,3 @@ class TitlePostSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         return TitleGetSerializer(instance, context=self.context).data
-
-
-class ReviewSerializer(serializers.ModelSerializer):
-    author = serializers.SlugRelatedField(
-        read_only=True, default=serializers.CurrentUserDefault(),
-        slug_field='username'
-    )
-
-    class Meta:
-        model = Review
-        fields = ('id', 'author', 'text', 'score', 'pub_date')
-
-    def validate(self, data):
-        title_id = self.context['title_id']
-        if self.context['request'].method == 'POST' and Review.objects.filter(
-                author=self.context['request'].user,
-                title=title_id).exists():
-            raise serializers.ValidationError(
-                'Нельзя оставлять отзыв на одно произведение дважды'
-            )
-        return data
-
-
-class CommentSerializer(serializers.ModelSerializer):
-    author = serializers.SlugRelatedField(
-        read_only=True, default=serializers.CurrentUserDefault(),
-        slug_field='username'
-    )
-
-    class Meta:
-        model = Comment
-        fields = ('id', 'text', 'author', 'pub_date', 'review')
