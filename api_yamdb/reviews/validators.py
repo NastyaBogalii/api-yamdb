@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -19,3 +21,8 @@ def validate_score(value):
         raise serializers.ValidationError(
             'Оценка должна быть в диапазоне от 1 до 10')
     return value
+
+username_validator = RegexValidator(
+    regex=r'^[\w.@+-]+\Z',
+    message='Поле "username" должно содержать только символы: r"^[\w.@+-]+\Z"'
+)

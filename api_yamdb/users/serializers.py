@@ -1,132 +1,72 @@
-import re
-
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
 from rest_framework import serializers
 from rest_framework.generics import get_object_or_404
-from rest_framework.validators import UniqueTogetherValidator, UniqueValidator
 
-from users.models import User
+from reviews.validators import username_validator
+
+from .models import User
 
 
 class AdminUserSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(
-        max_length=150,
-        validators=[UniqueValidator(queryset=User.objects.all())]
-    )
-    email = serializers.EmailField(
-        max_length=254,
-        validators=[UniqueValidator(queryset=User.objects.all())]
-    )
 
     class Meta:
-        fields = (
-            'username', 'email', 'first_name', 'last_name', 'bio', 'role'
-        )
         model = User
-        lookup_field = 'username'
-        extra_kwargs = {
-            'url': {'lookup_field': 'username', },
-        }
-        validators = [
-            UniqueTogetherValidator(
-                queryset=User.objects.all(),
-                fields=['username', 'email']
-            )
-        ]
+        fields = ('username', 'email', 'first_name', 'last_name', 'bio', 'role')
 
-    def validate_username(self, value):
-        if value.lower() == 'me':
+    def validate_username(self, username):
+        username_validator(username)
+        if username == settings.UNRESOLVED_USERNAME:
             raise serializers.ValidationError(
-                'username не может быть "me"'
+                f'username не может быть {settings.UNRESOLVED_USERNAME}'
             )
-        pattern = r'^[\w.@+-]+\Z'
-        if not re.match(pattern, value):
-            raise serializers.ValidationError(
-                r'Поле "username" дожно содержать символы: ^[\w.@+-]+\Z'
-            )
-        return value
+        return username
 
 
 class UserSerializer(serializers.ModelSerializer):
     """Сериализатор пользователя"""
-    username = serializers.RegexField(
-        r'^[\w.@+-]+\Z',
-        max_length=150,
-        validators=[
-            UniqueValidator(queryset=User.objects.all())
-        ]
-    )
-    email = serializers.EmailField(
-        max_length=254,
-        validators=[UniqueValidator(queryset=User.objects.all())]
-    )
 
-    class Meta:
-        fields = (
-            'username', 'email', 'first_name', 'last_name', 'bio', 'role'
-        )
+    class Meta(AdminUserSerializer.Meta):
         read_only_fields = ('role',)
-        model = User
-        lookup_field = 'username'
-        extra_kwargs = {
-            'url': {'lookup_field': 'username', },
-        }
-        validators = [
-            UniqueTogetherValidator(
-                queryset=User.objects.all(),
-                fields=['username', 'email']
-            )
-        ]
 
 
-class ConfirmationCodeSerializer(serializers.ModelSerializer):
+class ConfirmationCodeSerializer(serializers.Serializer):
     """Сериализатор получения кода подтверждения."""
+
     username = serializers.RegexField(
-        r'^[\w.@+-]+\Z',
-        max_length=150,
-        validators=[UniqueValidator(queryset=User.objects.all())]
+        regex=settings.USERNAME_REGEX,
+        max_length=settings.USERNAME_MAX_LENGTH,
+        required=True
     )
     email = serializers.EmailField(
-        max_length=254,
-        validators=[UniqueValidator(queryset=User.objects.all())]
+        max_length=settings.EMAIL_MAX_LENGTH,
+        required=True
     )
 
-    class Meta:
-        fields = ('email', 'username')
-        model = User
-        validators = [
-            UniqueTogetherValidator(
-                queryset=User.objects.all(),
-                fields=['username', 'email']
-            )
-        ]
-
-    def validate_username(self, value):
-        if value.lower() == 'me':
+    def validate_username(self, username):
+        username_validator(username)
+        if username == settings.UNRESOLVED_USERNAME:
             raise serializers.ValidationError(
-                'username не может быть "me"'
+                f'username не может быть {settings.UNRESOLVED_USERNAME}'
             )
-        return value
+        return username
 
 
 class TokenSerializer(serializers.Serializer):
     """Сериализатор получения токена."""
     username = serializers.CharField(
-        max_length=150,
-        write_only=True
+        max_length=settings.USERNAME_MAX_LENGTH,
+        required=True
     )
     confirmation_code = serializers.CharField(
-        max_length=255,
-        write_only=True
+        max_length=settings.CONFIRMATION_CODE_MAX_LENGTH,
+        required=True
     )
 
     def validate(self, data):
         user = get_object_or_404(User, username=data['username'])
-        user1 = User.objects.filter(
-            username=user.username,
-            confirmation_code=data['confirmation_code']
-        ).exists()
-        if not user1:
+        if not default_token_generator.check_token(user, data['confirmation_code']):
             raise serializers.ValidationError(
-                'Нет такого пользователя'
+                {'confirmation_code': 'Неверный confirmation_code'}
             )
         return data

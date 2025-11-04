@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from users.views import SignUpViewSet, TokenView, UserViewSet
+from users.views import UserViewSet, get_token, signup
 
 app_name = 'users'
 
@@ -9,8 +9,8 @@ v1_router = DefaultRouter()
 v1_router.register('users', UserViewSet, basename='users')
 
 auth_urls = [
-    path('signup/', SignUpViewSet.as_view({'post': 'create'}), name='signup'),
-    path('token/', TokenView.as_view(), name='token'),
+    path('signup/', signup, name='signup'),
+    path('token/', get_token, name='token'),
 ]
 
 urlpatterns = [
