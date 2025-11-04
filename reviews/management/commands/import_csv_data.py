@@ -83,11 +83,12 @@ class Command(BaseCommand):
         with open(filepath, encoding='utf-8') as file:
             reader = csv.DictReader(file)
             for row in reader:
+                category_id = row['category']
                 try:
-                    category = Category.objects.get(id=row['category'])
+                    category = Category.objects.get(id=category_id)
                 except Category.DoesNotExist:
                     self.stdout.write(self.style.ERROR(
-                        f'Category {row["category"]} not found'))
+                        f'Category {category_id} not found'))
                     continue
                 Title.objects.get_or_create(
                     id=row['id'],
