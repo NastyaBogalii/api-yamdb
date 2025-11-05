@@ -7,9 +7,8 @@ def validate_year(year):
     current_year = timezone.now().year
     if year > current_year:
         raise ValidationError(
-            f'Год выпуска ({year}) не может быть больше текущего ({
-                current_year})')
-    return year
+            f'Год выпуска {year} не может быть больше текущего {current_year}'
+        )
 
 
 username_validator = RegexValidator(

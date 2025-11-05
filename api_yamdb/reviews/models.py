@@ -92,7 +92,7 @@ class PublishedModel(models.Model):
         abstract = True
 
 
-class CategoryGenreBase(models.Model):
+class SlugNameBase(models.Model):
     name = models.CharField(
         max_length=256,
         verbose_name='Название'
@@ -107,20 +107,17 @@ class CategoryGenreBase(models.Model):
         abstract = True
         ordering = ('name',)
 
-        def __str__(self):
-            return self.name
 
+class Category(SlugNameBase):
 
-class Category(CategoryGenreBase):
-
-    class Meta:
+    class Meta(SlugNameBase.Meta):
         verbose_name = 'Категория'
         verbose_name_plural = 'Категории'
 
 
-class Genre(CategoryGenreBase):
+class Genre(SlugNameBase):
 
-    class Meta:
+    class Meta(SlugNameBase.Meta):
         verbose_name = 'Жанр'
         verbose_name_plural = 'Жанры'
 
