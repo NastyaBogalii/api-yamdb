@@ -115,6 +115,6 @@
 
 Авторы
 
-[Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
-[Алена Журавлева GitHub](https://github.com/Alena-Zhuravleva)
-[Николай Болотов GitHub](https://github.com/MrCharley216)
+- [Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
+- [Алена Журавлева GitHub](https://github.com/Alena-Zhuravleva)
+- [Николай Болотов GitHub](https://github.com/MrCharley216)
