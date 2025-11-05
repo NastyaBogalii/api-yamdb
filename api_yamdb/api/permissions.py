@@ -6,7 +6,7 @@ class IsAdminPermission(BasePermission):
         return request.user.is_authenticated and request.user.is_admin
 
 
-class IsAdminModeratorOwnerOrReadOnly(BasePermission):
+class IsAdminModeratorAuthorOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         return (
             request.method in SAFE_METHODS or request.user.is_authenticated

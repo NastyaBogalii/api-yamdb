@@ -2,10 +2,10 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from reviews.constants import (
-    MAX_VALUE, MIN_VALUE, CONFIRMATION_CODE_MAX_LENGTH,
-    USERNAME_MAX_LENGTH, EMAIL_MAX_LENGTH)
-from reviews.validators import username_validator, validate_year
+from reviews.constants import (CONFIRMATION_CODE_MAX_LENGTH, EMAIL_MAX_LENGTH,
+                               MAX_VALUE, MIN_VALUE, USERNAME_MAX_LENGTH)
+from reviews.validators import (username_validator, username_validator_me,
+                                validate_year)
 
 
 class User(AbstractUser):
@@ -21,7 +21,7 @@ class User(AbstractUser):
         'Никнейм',
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        validators=(username_validator,)
+        validators=(username_validator, username_validator_me)
     )
     first_name = models.CharField(
         'Имя пользователя',
@@ -93,7 +93,7 @@ class PublishedModel(models.Model):
         abstract = True
 
     def __str__(self):
-        return f'автора - {self.author}'
+        return f'Автор - {self.author} оставил'
 
 
 class SlugNameBase(models.Model):
@@ -110,9 +110,6 @@ class SlugNameBase(models.Model):
     class Meta:
         abstract = True
         ordering = ('name',)
-
-        def __str__(self):
-            return self.name
 
 
 class Category(SlugNameBase):
@@ -191,7 +188,7 @@ class Review(PublishedModel):
 
     def __str__(self):
         base_str = super().__str__()
-        return f'Отзыв {base_str} на произведение {self.title}'
+        return f'{base_str} отзыв на произведение {self.title.name}'
 
 
 class Comment(PublishedModel):
@@ -208,4 +205,5 @@ class Comment(PublishedModel):
 
     def __str__(self):
         base_str = super().__str__()
-        return f'Комментарий {base_str} на произведение {self.review.title}'
+        return (
+            f'{base_str} комментарий на произведение {self.review.title.name}')
