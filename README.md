@@ -34,7 +34,6 @@
 ## Установка
 
 1. Клонировать репозиторий:
-    - Через SSH ключ:
         ```python
         git clone git@github.com:NastyaBogalii/api-yamdb.git
         ```
@@ -78,7 +77,6 @@
 6. Выполнить миграции на уровне проекта:
 
    ```python
-   cd api_yamdb
    python manage.py migrate
    ```
 
@@ -117,6 +115,6 @@
 
 Авторы
 
-Анастасия Богалий (GitHub: https://github.com/NastyaBogalii)
-Алена Журавлева (GitHub: https://github.com/Alena-Zhuravleva)
-Николай Болотов (GitHub: https://github.com/MrCharley216)
+[Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
+[Алена Журавлева GitHub](https://github.com/Alena-Zhuravleva)
+[Николай Болотов GitHub](https://github.com/MrCharley216)
