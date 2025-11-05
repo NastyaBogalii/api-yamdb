@@ -34,9 +34,9 @@
 ## Установка
 
 1. Клонировать репозиторий:
-      ```python
-      git clone git@github.com:NastyaBogalii/api-yamdb.git
-      ```
+        ```python
+        git clone git@github.com:NastyaBogalii/api-yamdb.git
+        ```
 
 2. Перейти в папку с проектом:
 
@@ -115,6 +115,6 @@
 
 Авторы
 
-[Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
-[Алена Журавлева GitHub](https://github.com/Alena-Zhuravleva)
-[Николай Болотов GitHub](https://github.com/MrCharley216)
+- [Анастасия Богалий GitHub](https://github.com/NastyaBogalii)
+- [Алена Журавлева GitHub](https://github.com/Alena-Zhuravleva)
+- [Николай Болотов GitHub](https://github.com/MrCharley216)
