@@ -111,8 +111,7 @@ class TitlePostSerializer(serializers.ModelSerializer):
         fields = ('name', 'year', 'description', 'genre', 'category')
 
     def validate_year(self, value):
-        validate_year(value)
-        return value
+        return validate_year(value)
 
     def to_representation(self, instance):
         return TitleGetSerializer(instance, context=self.context).data

@@ -22,7 +22,7 @@ from api.utils import send_email_with_verification_code
 from reviews.models import Category, Genre, Review, Title, User
 
 
-class BaseModelViewSet(
+class SlugSearchViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -116,12 +116,12 @@ def get_token(request):
     )
 
 
-class CategoryViewSet(BaseModelViewSet):
+class CategoryViewSet(SlugSearchViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(BaseModelViewSet):
+class GenreViewSet(SlugSearchViewSet):
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
