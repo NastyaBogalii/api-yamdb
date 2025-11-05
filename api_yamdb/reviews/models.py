@@ -5,7 +5,11 @@ from django.db import models
 from reviews.constants import (
     MAX_VALUE, MIN_VALUE, CONFIRMATION_CODE_MAX_LENGTH,
     USERNAME_MAX_LENGTH, EMAIL_MAX_LENGTH)
-from reviews.validators import username_validator, validate_year
+from reviews.validators import (
+    username_validator,
+    validate_year,
+    username_validator_me
+)
 
 
 class User(AbstractUser):
@@ -21,7 +25,7 @@ class User(AbstractUser):
         'Никнейм',
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        validators=(username_validator,)
+        validators=(username_validator, username_validator_me)
     )
     first_name = models.CharField(
         'Имя пользователя',

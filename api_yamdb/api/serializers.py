@@ -4,8 +4,9 @@ from django.core.exceptions import ValidationError
 from rest_framework import serializers
 from rest_framework.generics import get_object_or_404
 
+from .utils import validate_allowed_username
 from reviews.constants import (
-    MAX_VALUE, MIN_VALUE, UNRESOLVED_USERNAME,
+    MAX_VALUE, MIN_VALUE, CURRENT_USER_USERNAME,
     USERNAME_MAX_LENGTH, EMAIL_MAX_LENGTH, CONFIRMATION_CODE_MAX_LENGTH)
 from reviews.models import Category, Comment, Genre, Review, Title, User
 from reviews.validators import username_validator, validate_year
@@ -19,15 +20,11 @@ class AdminUserSerializer(serializers.ModelSerializer):
         fields = (
             'username', 'email', 'first_name', 'last_name', 'bio', 'role')
 
-        def validate_username(self, username):
-            username_validator(username)
-            if username == UNRESOLVED_USERNAME:
-                raise serializers.ValidationError(
-                    f'username не может быть {UNRESOLVED_USERNAME}')
-            return username
+    def validate_username(self, username):
+        return validate_allowed_username(username)
 
 
-class UserSerializer(serializers.ModelSerializer):
+class UserSerializer(AdminUserSerializer):
 
     class Meta(AdminUserSerializer.Meta):
         read_only_fields = ('role',)
@@ -35,8 +32,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 class ConfirmationCodeSerializer(serializers.Serializer):
 
-    username = serializers.RegexField(
-        regex=settings.USERNAME_REGEX,
+    username = serializers.CharField(
         max_length=USERNAME_MAX_LENGTH,
         required=True
     )
@@ -44,13 +40,9 @@ class ConfirmationCodeSerializer(serializers.Serializer):
         max_length=EMAIL_MAX_LENGTH,
         required=True
     )
-
+    
     def validate_username(self, username):
-        username_validator(username)
-        if username == UNRESOLVED_USERNAME:
-            raise serializers.ValidationError(
-                f'username не может быть {UNRESOLVED_USERNAME}')
-        return username
+        return validate_allowed_username(username)
 
 
 class TokenSerializer(serializers.Serializer):
@@ -63,15 +55,6 @@ class TokenSerializer(serializers.Serializer):
         max_length=CONFIRMATION_CODE_MAX_LENGTH,
         required=True
     )
-
-    def validate(self, data):
-        user = get_object_or_404(User, username=data['username'])
-        if not default_token_generator.check_token(user,
-                                                   data['confirmation_code']):
-            raise serializers.ValidationError(
-                {'confirmation_code': 'Неверный confirmation_code'}
-            )
-        return data
 
 
 class CategorySerializer(serializers.ModelSerializer):
