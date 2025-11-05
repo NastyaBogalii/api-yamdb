@@ -1,9 +1,10 @@
-from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from api_yamdb.settings import MAX_VALUE, MIN_VALUE
+from reviews.constants import (
+    MAX_VALUE, MIN_VALUE, CONFIRMATION_CODE_MAX_LENGTH,
+    USERNAME_MAX_LENGTH, EMAIL_MAX_LENGTH)
 from reviews.validators import username_validator, validate_year
 
 
@@ -18,17 +19,17 @@ class User(AbstractUser):
     )
     username = models.CharField(
         'Никнейм',
-        max_length=settings.USERNAME_MAX_LENGTH,
+        max_length=USERNAME_MAX_LENGTH,
         unique=True,
         validators=(username_validator,)
     )
     first_name = models.CharField(
         'Имя пользователя',
-        max_length=settings.USERNAME_MAX_LENGTH,
+        max_length=USERNAME_MAX_LENGTH,
         null=True, blank=True)
     last_name = models.CharField(
         'Фамилия пользователя',
-        max_length=settings.USERNAME_MAX_LENGTH, null=True, blank=True)
+        max_length=USERNAME_MAX_LENGTH, null=True, blank=True)
     role = models.CharField(
         'Роль',
         max_length=max(len(level[0]) for level in USER_LEVELS),
@@ -42,12 +43,12 @@ class User(AbstractUser):
     email = models.EmailField(
         blank=True,
         unique=True,
-        max_length=settings.EMAIL_MAX_LENGTH,
+        max_length=EMAIL_MAX_LENGTH,
         verbose_name='Эл. почта'
     )
     confirmation_code = models.CharField(
         'Код подтверждения',
-        max_length=settings.CONFIRMATION_CODE_MAX_LENGTH,
+        max_length=CONFIRMATION_CODE_MAX_LENGTH,
         null=True,
     )
 
@@ -91,8 +92,11 @@ class PublishedModel(models.Model):
         ordering = ('-pub_date')
         abstract = True
 
+    def __str__(self):
+        return f'автора - {self.author}'
 
-class CategoryGenreBase(models.Model):
+
+class SlugNameBase(models.Model):
     name = models.CharField(
         max_length=256,
         verbose_name='Название'
@@ -111,16 +115,16 @@ class CategoryGenreBase(models.Model):
             return self.name
 
 
-class Category(CategoryGenreBase):
+class Category(SlugNameBase):
 
-    class Meta:
+    class Meta(SlugNameBase.Meta):
         verbose_name = 'Категория'
         verbose_name_plural = 'Категории'
 
 
-class Genre(CategoryGenreBase):
+class Genre(SlugNameBase):
 
-    class Meta:
+    class Meta(SlugNameBase.Meta):
         verbose_name = 'Жанр'
         verbose_name_plural = 'Жанры'
 
@@ -186,7 +190,8 @@ class Review(PublishedModel):
         ]
 
     def __str__(self):
-        return f'Отзыв автора - {self.author}'
+        base_str = super().__str__()
+        return f'Отзыв {base_str} на произведение {self.title}'
 
 
 class Comment(PublishedModel):
@@ -202,4 +207,5 @@ class Comment(PublishedModel):
         verbose_name_plural = 'Комментарии'
 
     def __str__(self):
-        return f'Комментарий автора - {self.author}'
+        base_str = super().__str__()
+        return f'Комментарий {base_str} на произведение {self.review.title}'

@@ -1,6 +1,5 @@
 import random
-
-from django.conf import settings
+from reviews.constants import UNRESOLVED_USERNAME
 from django.contrib.auth.tokens import default_token_generator
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
@@ -12,7 +11,8 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
 from api.filters import TitleFilter
-from api.permissions import AdminOrReadOnly, IsAdminPermission, Permissions
+from api.permissions import (
+    AdminOrReadOnly, IsAdminPermission, IsAdminModeratorOwnerOrReadOnly)
 from api.serializers import (AdminUserSerializer, CategorySerializer,
                              CommentSerializer, ConfirmationCodeSerializer,
                              GenreSerializer, ReviewSerializer,
@@ -22,7 +22,7 @@ from api.utils import send_email_with_verification_code
 from reviews.models import Category, Genre, Review, Title, User
 
 
-class BaseModelViewSet(
+class SlugSearchViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -45,7 +45,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        url_path=settings.UNRESOLVED_USERNAME,
+        url_path=UNRESOLVED_USERNAME,
         methods=['GET', 'PATCH'],
         permission_classes=[permissions.IsAuthenticated],
     )
@@ -116,12 +116,12 @@ def get_token(request):
     )
 
 
-class CategoryViewSet(BaseModelViewSet):
+class CategoryViewSet(SlugSearchViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(BaseModelViewSet):
+class GenreViewSet(SlugSearchViewSet):
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
@@ -147,7 +147,7 @@ class TitleViewSet(viewsets.ModelViewSet):
 
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
-    permission_classes = (Permissions,)
+    permission_classes = (IsAdminModeratorOwnerOrReadOnly,)
     http_method_names = (
         'get', 'post', 'patch', 'delete', 'head', 'options')
 
@@ -165,7 +165,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
-    permission_classes = (Permissions,)
+    permission_classes = (IsAdminModeratorOwnerOrReadOnly,)
     http_method_names = (
         'get', 'post', 'patch', 'delete', 'head', 'options')
 

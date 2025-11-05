@@ -1,12 +1,12 @@
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
-class BaseRolePermission(BasePermission):
+class IsAdminPermission(BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.is_admin
 
 
-class Permissions(BasePermission):
+class IsAdminModeratorOwnerOrReadOnly(BasePermission):
     def has_permission(self, request, view):
         return (
             request.method in SAFE_METHODS or request.user.is_authenticated
@@ -19,12 +19,7 @@ class Permissions(BasePermission):
                 or obj.author == request.user)
 
 
-class AdminOrReadOnly(BaseRolePermission):
+class AdminOrReadOnly(IsAdminPermission):
     def has_permission(self, request, view):
         return (request.method in SAFE_METHODS
                 or super().has_permission(request, view))
-
-
-class IsAdminPermission(BaseRolePermission):
-    def has_permission(self, request, view):
-        return super().has_permission(request, view)

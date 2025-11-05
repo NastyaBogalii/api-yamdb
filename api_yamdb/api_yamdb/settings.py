@@ -106,19 +106,6 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-USERNAME_MAX_LENGTH = 150
-
-EMAIL_MAX_LENGTH = 254
-
-CONFIRMATION_CODE_MAX_LENGTH = 255
-
-MIN_VALUE = 1
-
-MAX_VALUE = 10
-
-REPEAT_REVIEW = 'На произведение {title} автора - {author} уже оставлен отзыв.'
-
-UNRESOLVED_USERNAME = 'me'
 
 USERNAME_REGEX = r'^[\w.@+-]+\Z'
 
