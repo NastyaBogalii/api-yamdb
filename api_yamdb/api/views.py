@@ -1,27 +1,30 @@
-from django.db.models import Avg
+import random
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Avg, Q
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, mixins, permissions, status, viewsets
+from rest_framework import (filters, mixins, permissions, serializers, status,
+                            viewsets)
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
-from api.filters import TitleFilter
-from api.permissions import (AdminOrReadOnly, IsAdminModeratorAuthorOrReadOnly,
-                             IsAdminPermission)
-from api.serializers import (AdminUserSerializer, CategorySerializer,
-                             CommentSerializer, ConfirmationCodeSerializer,
-                             GenreSerializer, ReviewSerializer,
-                             TitleGetSerializer, TitlePostSerializer,
-                             TokenSerializer, UserSerializer)
-from api.utils import (generate_confirmation_code,
-                       send_email_with_verification_code)
-from reviews.constants import CURRENT_USER_USERNAME
+from .filters import TitleFilter
+from .permissions import (AdminOrReadOnly, IsAdminModeratorAuthorOrReadOnly,
+                          IsAdminPermission)
+from .serializers import (AdminUserSerializer, CategorySerializer,
+                          CommentSerializer, ConfirmationCodeSerializer,
+                          GenreSerializer, ReviewSerializer,
+                          TitleGetSerializer, TitlePostSerializer,
+                          TokenSerializer, UserSerializer)
+from .utils import send_email_with_verification_code
+from reviews.constants import USER_SELF_ENDPOINT
 from reviews.models import Category, Genre, Review, Title, User
 
 
-class SlugSearchViewSet(
+class SlugSearchCreateListDestroyViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -44,7 +47,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        url_path=CURRENT_USER_USERNAME,
+        url_path=USER_SELF_ENDPOINT,
         methods=['GET', 'PATCH'],
         permission_classes=[permissions.IsAuthenticated],
     )
@@ -65,35 +68,32 @@ class UserViewSet(viewsets.ModelViewSet):
 def signup(request):
     serializer = ConfirmationCodeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+
     username = serializer.validated_data['username']
     email = serializer.validated_data['email']
 
-    if User.objects.filter(email=email).exclude(username=username).exists():
-        return Response(
-            {'email': 'Этот email уже зарегистрирован другим пользователем.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    user = User.objects.filter(Q(username=username) | Q(email=email)).first()
+    if user:
+        if user.username != username:
+            raise serializers.ValidationError(f'{username} уже занято.')
+        if user.email != email:
+            raise serializers.ValidationError(f'{email} уже занят.')
+    else:
+        user = User.objects.create_user(username=username, email=email)
+    user.confirmation_code = ''.join(
+        random.choices(
+            settings.CONFIRMATION_CODE_CHARS,
+            k=settings.CONFIRMATION_CODE_LENGTH,
+        ))
 
-    user, created = User.objects.get_or_create(
-        username=username,
-        defaults={'email': email}
-    )
-    if user.email != email:
-        return Response(
-            {'email': 'Этот email уже используется другим пользователем.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    confirmation_code = generate_confirmation_code()
-    user.confirmation_code = confirmation_code
     user.save(update_fields=('confirmation_code',))
     send_email_with_verification_code(
         email=user.email,
-        confirmation_code=confirmation_code
-    )
+        confirmation_code=user.confirmation_code)
+
     return Response(
         {'username': user.username, 'email': user.email},
-        status=status.HTTP_200_OK
-    )
+        status=status.HTTP_200_OK)
 
 
 @api_view(['POST'])
@@ -102,25 +102,30 @@ def get_token(request):
     serializer = TokenSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     username = serializer.validated_data['username']
-    confirmation_code = serializer.validated_data['confirmation_code']
+    code = serializer.validated_data['confirmation_code']
     user = get_object_or_404(User, username=username)
-    if confirmation_code != user.confirmation_code:
-        raise ValidationError(
-            {'confirmation_code': 'Неверный код подтверждения'})
-    user.confirmation_code = ''
-    user.save(update_fields=('confirmation_code',))
-    return Response(
-        {'token': str(AccessToken.for_user(user))},
-        status=status.HTTP_200_OK
-    )
+    if code != user.confirmation_code:
+        raise serializers.ValidationError(
+            {'confirmation_code': 'Неверный код подтверждения'}
+        )
+    with transaction.atomic():
+        updated = User.objects.filter(
+            pk=user.pk, confirmation_code=code
+        ).update(confirmation_code=None)
+        if updated != 1:
+            raise serializers.ValidationError(
+                {'confirmation_code': 'Код уже использован или неверный'}
+            )
+    token = str(AccessToken.for_user(user))
+    return Response({'token': token}, status=status.HTTP_200_OK)
 
 
-class CategoryViewSet(SlugSearchViewSet):
+class CategoryViewSet(SlugSearchCreateListDestroyViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(SlugSearchViewSet):
+class GenreViewSet(SlugSearchCreateListDestroyViewSet):
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
 
