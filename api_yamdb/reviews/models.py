@@ -205,4 +205,4 @@ class Comment(PublishedModel):
 
     def __str__(self):
         return (
-            f'{super().__str__()} комментарий на произведение {self.review}')
+            f'{super().__str__()} комментарий на отзыв {self.review}')

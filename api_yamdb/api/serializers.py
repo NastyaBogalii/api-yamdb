@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from api.utils import validate_allowed_username
+from .utils import validate_allowed_username
 from reviews.constants import (EMAIL_MAX_LENGTH, MAX_SCORE, MIN_SCORE,
                                USERNAME_MAX_LENGTH)
 from reviews.models import Category, Comment, Genre, Review, Title, User
