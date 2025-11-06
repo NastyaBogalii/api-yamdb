@@ -1,26 +1,43 @@
-from django.db.models import Avg
+from django.db.models import Avg, Q
+from django.db import transaction
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, mixins, permissions, status, viewsets
+from rest_framework import (
+    filters,
+    mixins,
+    permissions,
+    status,
+    viewsets,
+    serializers,
+)
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
+import random
+
 
 from api.filters import TitleFilter
 from api.permissions import (
-    AdminOrReadOnly, IsAdminPermission, IsAdminModeratorOwnerOrReadOnly)
+    AdminOrReadOnly,
+    IsAdminPermission,
+    IsAdminModeratorOwnerOrReadOnly,
+)
 from api.serializers import (
-    AdminUserSerializer, CategorySerializer, CommentSerializer,
-    ConfirmationCodeSerializer, GenreSerializer, ReviewSerializer,
-    TitleGetSerializer, TitlePostSerializer, TokenSerializer, UserSerializer
+    AdminUserSerializer,
+    CategorySerializer,
+    CommentSerializer,
+    ConfirmationCodeSerializer,
+    GenreSerializer,
+    ReviewSerializer,
+    TitleGetSerializer,
+    TitlePostSerializer,
+    TokenSerializer,
+    UserSerializer,
 )
-from .utils import (
-    send_email_with_verification_code,
-    generate_confirmation_code
-)
+from .utils import send_email_with_verification_code
 from reviews.models import Category, Genre, Review, Title, User
-from reviews.constants import CURRENT_USER_USERNAME
+from reviews.constants import USER_SELF_ENDPOINT
 
 
 class SlugSearchViewSet(
@@ -31,29 +48,31 @@ class SlugSearchViewSet(
 ):
     permission_classes = (AdminOrReadOnly,)
     filter_backends = (filters.SearchFilter,)
-    search_fields = ('name',)
-    lookup_field = 'slug'
+    search_fields = ("name",)
+    lookup_field = "slug"
 
 
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = AdminUserSerializer
     permission_classes = (IsAdminPermission,)
-    lookup_field = 'username'
+    lookup_field = "username"
     filter_backends = (filters.SearchFilter,)
-    search_fields = ('username',)
-    http_method_names = ('get', 'post', 'patch', 'delete')
+    search_fields = ("username",)
+    http_method_names = ("get", "post", "patch", "delete")
 
     @action(
         detail=False,
-        url_path=CURRENT_USER_USERNAME,
-        methods=['GET', 'PATCH'],
+        url_path=USER_SELF_ENDPOINT,
+        methods=["GET", "PATCH"],
         permission_classes=[permissions.IsAuthenticated],
     )
     def get_or_update_self(self, request):
         user = request.user
-        if request.method != 'PATCH':
-            return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+        if request.method != "PATCH":
+            return Response(
+                UserSerializer(user).data, status=status.HTTP_200_OK
+            )
 
         serializer = UserSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -61,59 +80,59 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def signup(request):
     serializer = ConfirmationCodeSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    username = serializer.validated_data['username']
-    email = serializer.validated_data['email']
-    if User.objects.filter(email=email).exclude(username=username).exists():
-        return Response(
-            {'email': 'Этот email уже зарегистрирован другим пользователем.'},
-            status=status.HTTP_400_BAD_REQUEST
+    username = serializer.validated_data["username"]
+    email = serializer.validated_data["email"]
+    user = User.objects.filter(Q(username=username) | Q(email=email)).first()
+    if user:
+        if user.username != username:
+            raise serializers.ValidationError(f"{username} уже занято.")
+        if user.email != email:
+            raise serializers.ValidationError(f"{email} уже занят.")
+    else:
+        user = User.objects.create_user(username=username, email=email)
+    user.confirmation_code = "".join(
+        random.choices(
+            settings.CONFIRMATION_CODE_CHARS,
+            k=settings.CONFIRMATION_CODE_LENGTH,
         )
-    user, created = User.objects.get_or_create(
-        username=username,
-        defaults={'email': email}
     )
-    if user.email != email:
-        return Response(
-            {'email': 'Этот email уже используется другим пользователем.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    confirmation_code = generate_confirmation_code()
-    user.confirmation_code = confirmation_code
-    user.save(update_fields=('confirmation_code',))
+    user.save(update_fields=("confirmation_code",))
     send_email_with_verification_code(
-        email=user.email,
-        confirmation_code=confirmation_code
+        email=user.email, confirmation_code=user.confirmation_code
     )
     return Response(
-        {'username': user.username, 'email': user.email},
-        status=status.HTTP_200_OK
+        {"username": user.username, "email": user.email},
+        status=status.HTTP_200_OK,
     )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def get_token(request):
-    """Выдача JWT по имени пользователя и коду подтверждения."""
     serializer = TokenSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    username = serializer.validated_data['username']
-    confirmation_code = serializer.validated_data['confirmation_code']
+    username = serializer.validated_data["username"]
+    code = serializer.validated_data["confirmation_code"]
     user = get_object_or_404(User, username=username)
-    if confirmation_code != user.confirmation_code:
-        raise ValidationError(
-            {'confirmation_code': 'Неверный код подтверждения'}
+    if code != user.confirmation_code:
+        raise serializers.ValidationError(
+            {"confirmation_code": "Неверный код подтверждения"}
         )
-    user.confirmation_code = ''
-    user.save(update_fields=('confirmation_code',))
-    return Response(
-        {'token': str(AccessToken.for_user(user))},
-        status=status.HTTP_200_OK
-    )
+    with transaction.atomic():
+        updated = User.objects.filter(
+            pk=user.pk, confirmation_code=code
+        ).update(confirmation_code=None)
+        if updated != 1:
+            raise serializers.ValidationError(
+                {"confirmation_code": "Код уже использован или неверный"}
+            )
+    token = str(AccessToken.for_user(user))
+    return Response({"token": token}, status=status.HTTP_200_OK)
 
 
 class CategoryViewSet(SlugSearchViewSet):
@@ -128,16 +147,15 @@ class GenreViewSet(SlugSearchViewSet):
 
 class TitleViewSet(viewsets.ModelViewSet):
     queryset = (
-        Title.objects
-        .select_related('category')
-        .prefetch_related('genre')
-        .annotate(rating=Avg('reviews__score'))
-        .order_by(*Title._meta.ordering))
+        Title.objects.select_related("category")
+        .prefetch_related("genre")
+        .annotate(rating=Avg("reviews__score"))
+        .order_by(*Title._meta.ordering)
+    )
     permission_classes = (AdminOrReadOnly,)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = TitleFilter
-    http_method_names = (
-        'get', 'post', 'patch', 'delete', 'head', 'options')
+    http_method_names = ("get", "post", "patch", "delete", "head", "options")
 
     def get_serializer_class(self):
         if self.request.method in permissions.SAFE_METHODS:
@@ -148,36 +166,28 @@ class TitleViewSet(viewsets.ModelViewSet):
 class ReviewViewSet(viewsets.ModelViewSet):
     serializer_class = ReviewSerializer
     permission_classes = (IsAdminModeratorOwnerOrReadOnly,)
-    http_method_names = (
-        'get', 'post', 'patch', 'delete', 'head', 'options')
+    http_method_names = ("get", "post", "patch", "delete", "head", "options")
 
     def get_title(self):
-        return get_object_or_404(Title, id=self.kwargs['title_id'])
+        return get_object_or_404(Title, id=self.kwargs["title_id"])
 
     def get_queryset(self):
         return self.get_title().reviews.all()
 
     def perform_create(self, serializer):
-        serializer.save(
-            author=self.request.user,
-            title=self.get_title())
+        serializer.save(author=self.request.user, title=self.get_title())
 
 
 class CommentViewSet(viewsets.ModelViewSet):
     serializer_class = CommentSerializer
     permission_classes = (IsAdminModeratorOwnerOrReadOnly,)
-    http_method_names = (
-        'get', 'post', 'patch', 'delete', 'head', 'options')
+    http_method_names = ("get", "post", "patch", "delete", "head", "options")
 
     def get_review(self):
-        return get_object_or_404(
-            Review,
-            id=self.kwargs['review_id'])
+        return get_object_or_404(Review, id=self.kwargs["review_id"])
 
     def get_queryset(self):
         return self.get_review().comments.all()
 
     def perform_create(self, serializer):
-        serializer.save(
-            author=self.request.user,
-            review=self.get_review())
+        serializer.save(author=self.request.user, review=self.get_review())
