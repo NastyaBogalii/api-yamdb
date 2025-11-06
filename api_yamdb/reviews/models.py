@@ -1,11 +1,12 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from reviews.constants import (CONFIRMATION_CODE_MAX_LENGTH, EMAIL_MAX_LENGTH,
-                               MAX_VALUE, MIN_VALUE, USERNAME_MAX_LENGTH)
-from reviews.validators import (username_validator, username_validator_me,
-                                validate_year)
+from .constants import (EMAIL_MAX_LENGTH, MAX_SCORE, MIN_SCORE,
+                        USERNAME_MAX_LENGTH)
+from .validators import (username_validator, validate_allowed_username,
+                         validate_year)
 
 
 class User(AbstractUser):
@@ -21,7 +22,7 @@ class User(AbstractUser):
         'Никнейм',
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        validators=(username_validator, username_validator_me)
+        validators=(username_validator, validate_allowed_username)
     )
     first_name = models.CharField(
         'Имя пользователя',
@@ -48,7 +49,7 @@ class User(AbstractUser):
     )
     confirmation_code = models.CharField(
         'Код подтверждения',
-        max_length=CONFIRMATION_CODE_MAX_LENGTH,
+        max_length=settings.CONFIRMATION_CODE_LENGTH,
         null=True,
     )
 
@@ -67,7 +68,7 @@ class User(AbstractUser):
     class Meta:
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
-        ordering = ('last_name',)
+        ordering = ('username',)
         constraints = [
             models.UniqueConstraint(
                 fields=['username', 'email'],
@@ -170,8 +171,8 @@ class Review(PublishedModel):
     )
     score = models.PositiveSmallIntegerField(
         validators=[
-            MinValueValidator(MIN_VALUE),
-            MaxValueValidator(MAX_VALUE)],
+            MinValueValidator(MIN_SCORE),
+            MaxValueValidator(MAX_SCORE)],
         verbose_name='Оценка'
     )
 
@@ -187,8 +188,7 @@ class Review(PublishedModel):
         ]
 
     def __str__(self):
-        base_str = super().__str__()
-        return f'{base_str} отзыв на произведение {self.title.name}'
+        return f'{super().__str__()} отзыв на произведение {self.title}'
 
 
 class Comment(PublishedModel):
@@ -204,6 +204,5 @@ class Comment(PublishedModel):
         verbose_name_plural = 'Комментарии'
 
     def __str__(self):
-        base_str = super().__str__()
         return (
-            f'{base_str} комментарий на произведение {self.review.title.name}')
+            f'{super().__str__()} комментарий на отзыв {self.review}')

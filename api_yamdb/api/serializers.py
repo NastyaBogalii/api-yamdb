@@ -1,9 +1,10 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from api.utils import validate_allowed_username
-from reviews.constants import (CONFIRMATION_CODE_MAX_LENGTH, EMAIL_MAX_LENGTH,
-                               MAX_VALUE, MIN_VALUE, USERNAME_MAX_LENGTH)
+from .utils import validate_allowed_username
+from reviews.constants import (EMAIL_MAX_LENGTH, MAX_SCORE, MIN_SCORE,
+                               USERNAME_MAX_LENGTH)
 from reviews.models import Category, Comment, Genre, Review, Title, User
 from reviews.validators import validate_year
 
@@ -44,10 +45,11 @@ class ConfirmationCodeSerializer(serializers.Serializer):
 class TokenSerializer(serializers.Serializer):
     username = serializers.CharField(
         max_length=USERNAME_MAX_LENGTH,
+        validators=(validate_allowed_username,),
         required=True
     )
     confirmation_code = serializers.CharField(
-        max_length=CONFIRMATION_CODE_MAX_LENGTH,
+        max_length=settings.CONFIRMATION_CODE_LENGTH,
         required=True
     )
 
@@ -105,7 +107,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         slug_field='username'
     )
     score = serializers.IntegerField(
-        min_value=MIN_VALUE, max_value=MAX_VALUE
+        min_value=MIN_SCORE, max_value=MAX_SCORE
     )
 
     class Meta:
