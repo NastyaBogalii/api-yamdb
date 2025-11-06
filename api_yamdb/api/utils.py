@@ -4,9 +4,9 @@ from django.core.mail import send_mail
 
 def send_email_with_verification_code(email, confirmation_code):
     send_mail(
-        subject="Код подтверждения",
+        subject='Код подтверждения',
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[email],
-        message=f"Ваш код подтверждения: {confirmation_code}",
+        message=f'Ваш код подтверждения: {confirmation_code}',
         fail_silently=False,
     )

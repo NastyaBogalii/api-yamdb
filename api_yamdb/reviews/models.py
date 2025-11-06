@@ -1,18 +1,18 @@
-from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.conf import settings
 
 from reviews.constants import (
-    EMAIL_MAX_LENGTH,
     MAX_VALUE,
     MIN_VALUE,
     USERNAME_MAX_LENGTH,
+    EMAIL_MAX_LENGTH,
 )
 from reviews.validators import (
     username_validator,
-    validate_allowed_username,
     validate_year,
+    validate_allowed_username,
 )
 
 
@@ -115,12 +115,14 @@ class SlugNameBase(models.Model):
 
 
 class Category(SlugNameBase):
+
     class Meta(SlugNameBase.Meta):
         verbose_name = "Категория"
         verbose_name_plural = "Категории"
 
 
 class Genre(SlugNameBase):
+
     class Meta(SlugNameBase.Meta):
         verbose_name = "Жанр"
         verbose_name_plural = "Жанры"
