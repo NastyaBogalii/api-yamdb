@@ -106,6 +106,7 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
+USER_SELF_ENDPOINT = 'me'
 
 USERNAME_REGEX = r'^[\w.@+-]+\Z'
 
