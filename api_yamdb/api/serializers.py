@@ -2,11 +2,10 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from .utils import validate_allowed_username
 from reviews.constants import (EMAIL_MAX_LENGTH, MAX_SCORE, MIN_SCORE,
                                USERNAME_MAX_LENGTH)
 from reviews.models import Category, Comment, Genre, Review, Title, User
-from reviews.validators import validate_year
+from reviews.validators import validate_year, validate_username
 
 REPEAT_REVIEW = 'На произведение {title} автора - {author} уже оставлен отзыв.'
 
@@ -18,7 +17,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'username', 'email', 'first_name', 'last_name', 'bio', 'role')
 
     def validate_username(self, username):
-        return validate_allowed_username(username)
+        return validate_username(username)
 
 
 class UserSerializer(AdminUserSerializer):
@@ -39,13 +38,13 @@ class ConfirmationCodeSerializer(serializers.Serializer):
     )
 
     def validate_username(self, username):
-        return validate_allowed_username(username)
+        return validate_username(username)
 
 
 class TokenSerializer(serializers.Serializer):
     username = serializers.CharField(
         max_length=USERNAME_MAX_LENGTH,
-        validators=(validate_allowed_username,),
+        validators=(validate_username,),
         required=True
     )
     confirmation_code = serializers.CharField(
