@@ -1,9 +1,8 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.utils import timezone
 from rest_framework import serializers
-
-from .constants import USER_SELF_ENDPOINT
 
 
 def validate_year(year):
@@ -15,11 +14,11 @@ def validate_year(year):
     return year
 
 
-def validate_allowed_username(username):
+def validate_username(username):
     username_validator(username)
-    if username == USER_SELF_ENDPOINT:
+    if username == settings.USER_SELF_ENDPOINT:
         raise serializers.ValidationError(
-            f"username не может быть {USER_SELF_ENDPOINT}"
+            f"username не может быть {settings.USER_SELF_ENDPOINT}"
         )
     return username
 

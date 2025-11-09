@@ -1,8 +1,8 @@
 import random
 
 from django.conf import settings
-from django.db import transaction
-from django.db.models import Avg, Q
+from django.db import IntegrityError
+from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import (filters, mixins, permissions, serializers, status,
@@ -10,6 +10,8 @@ from rest_framework import (filters, mixins, permissions, serializers, status,
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
+
+from reviews.models import Category, Genre, Review, Title, User
 
 from .filters import TitleFilter
 from .permissions import (AdminOrReadOnly, IsAdminModeratorAuthorOrReadOnly,
@@ -20,8 +22,6 @@ from .serializers import (AdminUserSerializer, CategorySerializer,
                           TitleGetSerializer, TitlePostSerializer,
                           TokenSerializer, UserSerializer)
 from .utils import send_email_with_verification_code
-from reviews.constants import USER_SELF_ENDPOINT
-from reviews.models import Category, Genre, Review, Title, User
 
 
 class SlugSearchCreateListDestroyViewSet(
@@ -47,7 +47,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        url_path=USER_SELF_ENDPOINT,
+        url_path=settings.USER_SELF_ENDPOINT,
         methods=['GET', 'PATCH'],
         permission_classes=[permissions.IsAuthenticated],
     )
@@ -72,14 +72,15 @@ def signup(request):
     username = serializer.validated_data['username']
     email = serializer.validated_data['email']
 
-    user = User.objects.filter(Q(username=username) | Q(email=email)).first()
-    if user:
-        if user.username != username:
-            raise serializers.ValidationError(f'{username} уже занято.')
-        if user.email != email:
-            raise serializers.ValidationError(f'{email} уже занят.')
-    else:
-        user = User.objects.create_user(username=username, email=email)
+    try:
+        user, created = User.objects.get_or_create(username=username,
+                                                   email=email)
+    except IntegrityError:
+        raise serializers.ValidationError('Такой никнейм уже занят.'
+                                          if User.objects.filter(
+                                              username=username).exists()
+                                          else 'Такой email уже занят.')
+
     user.confirmation_code = ''.join(
         random.choices(
             settings.CONFIRMATION_CODE_CHARS,
@@ -104,20 +105,15 @@ def get_token(request):
     username = serializer.validated_data['username']
     code = serializer.validated_data['confirmation_code']
     user = get_object_or_404(User, username=username)
-    if code != user.confirmation_code:
-        raise serializers.ValidationError(
-            {'confirmation_code': 'Неверный код подтверждения'}
-        )
-    with transaction.atomic():
-        updated = User.objects.filter(
-            pk=user.pk, confirmation_code=code
-        ).update(confirmation_code=None)
-        if updated != 1:
-            raise serializers.ValidationError(
-                {'confirmation_code': 'Код уже использован или неверный'}
+    if code != user.confirmation_code or not code:
+        if user.confirmation_code != '':
+            User.objects.filter(username=username).update(
+                confirmation_code=''
             )
-    token = str(AccessToken.for_user(user))
-    return Response({'token': token}, status=status.HTTP_200_OK)
+        raise serializers.ValidationError(
+            'Неверный код'
+        )
+    return Response({'token': str(AccessToken.for_user(user))})
 
 
 class CategoryViewSet(SlugSearchCreateListDestroyViewSet):
